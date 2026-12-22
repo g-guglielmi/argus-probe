@@ -9,6 +9,7 @@ import importlib.machinery
 import importlib.util
 import json
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -468,6 +469,31 @@ class PatchTest(unittest.TestCase):
     def test_a_failed_apt_run_is_a_failure(self):
         res, _ = self.run_patch(UU_EXIT="2")
         self.assertEqual(res["state"], "failed")
+
+
+class AptKeepsConfigTest(unittest.TestCase):
+    """INCIDENT 2026-12-21 on the core: Zabbix 7.0.33 shipped a new default zabbix_server.conf. An apt
+    install without these options stops at dpkg's keep-or-replace question, reads end of file (no
+    terminal) and leaves the package half installed."""
+
+    SHELL = re.compile(r"apt-get\s+(?:-\S+\s+)*install\b")
+    PY = re.compile(r'"apt-get",\s*"install"')
+
+    def test_every_apt_install_keeps_the_config_files(self):
+        found = []
+        for name in sorted(os.listdir(HOST)):
+            path = os.path.join(HOST, name)
+            if not os.path.isfile(path):
+                continue
+            with open(path, encoding="utf-8", errors="replace") as fh:
+                for n, line in enumerate(fh, 1):
+                    if line.lstrip().startswith("#"):
+                        continue
+                    if self.SHELL.search(line) or self.PY.search(line) or "apt_get() {" in line:
+                        found.append("%s:%d" % (name, n))
+                        for opt in ("--force-confdef", "--force-confold"):
+                            self.assertIn(opt, line, "%s:%d runs apt without %s" % (name, n, opt))
+        self.assertIn("argus-guest-agent:48", found)
 
 
 if __name__ == "__main__":

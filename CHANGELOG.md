@@ -25,6 +25,21 @@ listed together newest first, each section headed by its exact release tag:
 - **Docs (probe VM README): what the OS patching installs by itself.** Security updates, and
   Debian's point releases when they come out; it said "security suite only". Nothing changes on a VM.
 
+## [probe/v7.0.33-r1] - 2026-12-22
+
+### Changed
+- **Zabbix 7.0.33.** Zabbix published its proxy image for 7.0.33 on 2026-12-21; the probe is built
+  on it. A core moves to 7.0.33 with its own Zabbix update (the Updates page); a proxy one patch
+  release ahead of its server is fine within 7.0.
+
+### Fixed
+- **The probe VM's guest agent installer keeps changed config files without asking.** On the core,
+  a Zabbix update stopped half way because the package manager asked whether to keep a changed
+  config file and had no one to answer (fixed there in core v0.9.37). The guest agent installer on
+  the probe VM installs packages the same way, so it gets the same fix: it keeps the current config
+  files instead of stopping. Nothing changes in the proxy itself; the new host tools reach a probe
+  VM with its next update.
+
 ## [probe/v7.0.32-r29] - 2026-11-23
 
 ### Changed
